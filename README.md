@@ -6,7 +6,7 @@ Pick the permissions an app asks for, tell PermLens what kind of app it is, and 
 
 Inspired by [MalAPI.io](https://malapi.io) by mr.d0x, which does this for Windows APIs. PermLens does it for Android permissions.
 
-**Live demo:** `https://YOUR-SITE.onrender.com` <!-- replace with your Render URL -->
+**Live demo:** `https://permlens.onrender.com/` <!-- replace with your Render URL -->
 
 <!-- Add a screenshot: ![PermLens screenshot](screenshot.png) -->
 
