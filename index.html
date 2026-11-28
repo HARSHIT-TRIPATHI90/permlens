@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PermLens</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: sticky toolbar over a two-column workspace: permission grid left, live analysis panel right (stacks on phones). */
+:root{
+  --bg:#f2f5f8; --surface:#ffffff; --surface2:#e9eef4; --fg:#121821; --muted:#566272; --line:#d5dde7;
+  --accent:#00796b; --accent-fg:#ffffff;
+  --c1:#2f8f55; --c2:#a86e00; --c3:#d0490b; --c4:#c4213f;
+  --ok:#2f8f55; --unu:#a86e00; --sus:#c4213f;
+  --font-head:"Space Grotesk",system-ui,sans-serif; --font-body:"Inter",system-ui,sans-serif; --font-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0d1117; --surface:#151b24; --surface2:#1c2430; --fg:#e6ebf2; --muted:#8c98a9; --line:#283243;
+  --accent:#3dd6c0; --accent-fg:#06201c;
+  --c1:#4cc38a; --c2:#e3b341; --c3:#f28b4c; --c4:#ff6b83;
+  --ok:#4cc38a; --unu:#e3b341; --sus:#ff6b83; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1117; --surface:#151b24; --surface2:#1c2430; --fg:#e6ebf2; --muted:#8c98a9; --line:#283243;
+  --accent:#3dd6c0; --accent-fg:#06201c;
+  --c1:#4cc38a; --c2:#e3b341; --c3:#f28b4c; --c4:#ff6b83;
+  --ok:#4cc38a; --unu:#e3b341; --sus:#ff6b83; color-scheme:dark}
+*{box-sizing:border-box}html{color-scheme:light}body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:14px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 90px}
+.wrap{max-width:1320px;margin:0 auto}
+h1,h2,h3{font-family:var(--font-head);margin:0;text-wrap:balance}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin-bottom:16px}
+h1{font-size:28px;letter-spacing:-.02em}
+h1 span{color:var(--accent)}
+.tag{color:var(--muted);max-width:62ch}
+.tools{display:grid;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);min-width:0}
+select,input[type=search],textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-width:0}
+select{min-width:190px}
+input[type=search]{min-width:200px;flex:1}
+textarea{width:100%;min-height:90px;font-family:var(--font-mono);font-size:12px;resize:vertical}
+button{font:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:var(--surface2);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:7px 12px}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:4px 11px;font-size:12px}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:16px;align-items:start}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.count{color:var(--muted);font-size:12px;margin:0 0 8px}
+.card{text-align:left;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.card:hover{border-color:var(--c)}
+.card.on{background:color-mix(in srgb,var(--c) 11%,var(--surface));box-shadow:0 0 0 1px var(--c)}
+.card .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.nm{font-family:var(--font-mono);font-size:12px;font-weight:600;overflow-wrap:anywhere}
+.card p{margin:0;font-size:12.5px;color:var(--muted)}
+.pill{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;border-radius:4px;padding:1px 6px;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent);white-space:nowrap}
+.s1{--c:var(--c1)}.s2{--c:var(--c2)}.s3{--c:var(--c3)}.s4{--c:var(--c4)}
+.ctx{font-size:11px;font-weight:600}
+.ctx.e{color:var(--ok)}.ctx.u{color:var(--unu)}.ctx.s{color:var(--sus)}
+.cat{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.panel{position:sticky;top:12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:16px;max-height:calc(100vh - 24px);overflow:auto}
+.panel h2{font-size:15px}
+.verdict{display:grid;gap:8px}
+.vhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.lvl{font-family:var(--font-head);font-size:26px;font-weight:700;color:var(--c)}
+.score{font-family:var(--font-mono);color:var(--muted);font-size:12px}
+.meter{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--c);width:0;transition:width .3s}
+.dist{display:flex;gap:6px;flex-wrap:wrap}
+.dist span{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+.dist b{color:var(--c)}
+ol.rank{margin:0;padding:0;list-style:none;display:grid;gap:5px}
+ol.rank li{display:flex;align-items:center;gap:8px;font-size:12.5px}
+ol.rank .nm{flex:1}
+.combo{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:6px;padding:8px 10px;display:grid;gap:3px;background:color-mix(in srgb,var(--c) 7%,transparent)}
+.combo b{font-size:13px}.combo span{font-size:12.5px;color:var(--muted)}
+.none{color:var(--muted);font-size:12.5px}
+details.pd{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:6px;background:var(--bg)}
+details.pd summary{cursor:pointer;padding:8px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;list-style:none}
+details.pd summary::-webkit-details-marker{display:none}
+details.pd summary::before{content:"+";font-family:var(--font-mono);color:var(--muted)}
+details.pd[open] summary::before{content:"\2212"}
+.dl{padding:0 12px 10px;display:grid;gap:8px}
+.dl div b{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:1px}
+.dl div span{font-size:13px}
+.ex{font-size:12px;color:var(--muted);background:var(--surface2);border-radius:6px;padding:6px 10px}
+.mini{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#bar{display:none;position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);
+  padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+  justify-content:space-between;align-items:center;gap:10px;z-index:5}
+.foot{margin-top:24px;color:var(--muted);font-size:12px;max-width:80ch}
+@media (max-width:960px){
+  .work{grid-template-columns:minmax(0,1fr)}
+  .panel{position:static;max-height:none}
+  #bar{display:flex}
+}
+@media (prefers-reduced-motion:reduce){.meter i{transition:none}}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Perm<span>Lens</span></h1>
+  <div class="tag">Android permission reference for analysts and pentesters. Pick what an app requests, say what kind of app it is, and see what each permission can do, how bad the set is, and which ones don't belong.</div>
+</header>
+
+<section class="tools" aria-label="Filters">
+  <div class="row">
+    <label class="f">What kind of app is this?
+      <select id="app"></select>
+    </label>
+    <label class="f" style="flex:1">Search
+      <input id="q" type="search" placeholder="READ_SMS, overlay, location, otp...">
+    </label>
+    <label class="f">Severity
+      <select id="sevf"><option value="0">All levels</option><option value="4">Critical</option><option value="3">High</option><option value="2">Medium</option><option value="1">Low</option></select>
+    </label>
+  </div>
+  <div class="chips" id="cats" role="group" aria-label="Category"></div>
+  <div class="row">
+    <button class="btn" id="selAll">Select all shown</button>
+    <button class="btn" id="clear">Clear selection</button>
+    <button class="btn" id="pasteToggle">Paste a manifest</button>
+  </div>
+  <div id="pasteBox" hidden>
+    <textarea id="paste" placeholder='Paste AndroidManifest lines or a permission list, e.g.&#10;&lt;uses-permission android:name="android.permission.READ_SMS"/&gt;&#10;android.permission.CAMERA'></textarea>
+    <div class="row" style="margin-top:6px"><button class="btn pri" id="pasteGo">Add to selection</button><span class="none" id="pasteMsg"></span></div>
+  </div>
+</section>
+
+<div class="work">
+  <main>
+    <p class="count" id="count"></p>
+    <div class="grid" id="grid"></div>
+  </main>
+  <aside class="panel" id="panel" aria-live="polite"></aside>
+</div>
+
+<p class="foot">Severity here is a judgement from Android's own protection levels and how real malware and stalkerware use each permission. It is not an official score. A permission being dangerous is not proof an app is bad: the "app type" check exists to show which requests do not fit what the app claims to do. Use it on apps and devices you own or are authorised to test.</p>
+</div>
+
+<div id="bar"><span id="barTxt"></span><button class="btn pri" id="barGo">View analysis</button></div>
+
+<script>
+(function(){
+var APPS={soc:"Social media",msg:"Messaging",calc:"Calculator",flash:"Flashlight",bank:"Banking / wallet",cam:"Camera / photo editor",map:"Maps / navigation",media:"Music / video player",game:"Game",files:"File manager",shop:"Shopping",weather:"Weather",notes:"Notes / productivity",kbd:"Keyboard"};
+var CATS=["Network","SMS & Calls","Contacts & Calendar","Location","Camera & Mic","Storage & Media","Sensors","Overlay & Control","Install & System"];
+var SEV=["","Low","Medium","High","Critical"],PTS=[0,1,3,6,10];
+var DEFPEN="Confirm the app really uses it: decompile (jadx) and look for call sites, then, if it is a runtime permission, revoke it (adb shell pm revoke PACKAGE android.permission.NAME) and check the app degrades gracefully. Compare the request with the store's data-safety label.";
+var P=[];
+function p(n,c,s,w,a,pen,leg,e,u,x){P.push({n:n,c:c,s:s,w:w,a:a,pen:pen||DEFPEN,l:leg,e:(e||"").split(" "),u:(u||"").split(" "),x:(x||"").split(" ")});}
+
+/* Network */
+p("INTERNET","Network",1,"Open network connections and make web requests.","Every exfiltration and command-and-control channel needs it. Harmless alone, but it turns every data permission into a leak.","Almost always granted silently at install. Watch real traffic in a proxy: what is sent at first launch, cleartext use, certificate pinning. An offline-type app that declares it deserves a question.","APIs, sync, ads, updates.","soc msg bank cam map media game files shop weather notes","calc flash kbd");
+p("ACCESS_NETWORK_STATE","Network",1,"See whether the device is online and on what kind of network.","Used to send stolen data only on Wi-Fi, or to stay quiet while offline.","","Retry logic, data-saver behaviour.","*");
+p("ACCESS_WIFI_STATE","Network",1,"Read Wi-Fi details such as the network name, BSSID and signal strength.","Passive location inference and fingerprinting from nearby network names.","Network name and BSSID can reveal where someone is. Check what the app logs or uploads.","Wi-Fi diagnostics, smart-home setup.","map media","","calc flash kbd notes");
+p("CHANGE_WIFI_STATE","Network",2,"Turn Wi-Fi on or off and manage connections.","Push a device onto an attacker-controlled network, or toggle Wi-Fi to avoid monitoring.","","Connectivity tools, smart-device setup.","","map media game","calc flash bank kbd");
+p("NEARBY_WIFI_DEVICES","Network",2,"Discover and connect to nearby Wi-Fi devices (Android 13+) without location permission.","A stand-in for location: maps what is around the victim.","Check the neverForLocation flag in the manifest.","Casting, device setup.","media map","game","calc flash bank kbd notes weather");
+p("BLUETOOTH_CONNECT","Network",2,"Talk to paired Bluetooth devices.","Track a person through paired device identifiers, or relay data to nearby hardware.","","Headsets, wearables, car audio.","media map game cam","","calc flash bank notes");
+p("BLUETOOTH_SCAN","Network",2,"Scan for nearby Bluetooth devices.","Proximity tracking and indoor location through beacons.","Check whether neverForLocation is set. If not, this is also a location permission in practice.","Pairing, beacon features.","media map game","","calc flash bank kbd notes weather");
+p("NFC","Network",2,"Use NFC tags and card emulation.","Reading or relaying payment card data; NFC relay fraud tools rely on card emulation.","","Contactless payments, tag reading.","bank shop","","calc flash kbd weather notes media game soc");
+
+/* SMS & Calls */
+p("READ_SMS","SMS & Calls",4,"Read all SMS messages on the device.","Steals one-time passwords and bank alerts. First permission requested by most banking trojans and stalkerware.","Top-value finding in a mobile review. Check whether messages leave the device. Play policy limits it to default SMS handlers, so a non-messaging app with this is a strong signal.","Default SMS apps. OTP autofill should use the SMS Retriever API instead.","msg","bank");
+p("RECEIVE_SMS","SMS & Calls",4,"Get incoming SMS the moment they arrive.","Intercepts OTPs in real time and can hide them before the user sees them.","Look for a high-priority SMS receiver in the manifest and what it does with the body.","Default SMS apps.","msg","bank");
+p("SEND_SMS","SMS & Calls",4,"Send SMS without the user confirming.","Premium-rate SMS fraud, spreading links to the victim's contacts, silently confirming subscriptions.","Check for hard-coded numbers and shortcodes in the code.","Default SMS apps.","msg","");
+p("READ_CALL_LOG","SMS & Calls",4,"Read call history.","Maps the victim's social graph and trusted contacts, feeding vishing and extortion.","","Dialers, call managers.","","msg");
+p("WRITE_CALL_LOG","SMS & Calls",3,"Add or delete call history entries.","Erase evidence of fraud calls such as fake bank callbacks.","","Dialers.","","msg");
+p("CALL_PHONE","SMS & Calls",3,"Place phone calls without the dialer screen.","Premium-number fraud and USSD codes that forward calls to an attacker.","","Dialers, messaging apps with call buttons.","msg","bank shop");
+p("READ_PHONE_STATE","SMS & Calls",2,"Read phone state, network operator and call status.","Fingerprinting the device, timing overlays to calls, emulator checks to dodge analysis.","","Calling apps, ad and analytics SDKs.","msg","","calc flash notes weather");
+p("READ_PHONE_NUMBERS","SMS & Calls",3,"Read the phone number of the device.","Links the victim to an identity for account takeover and spam lists.","","Messaging and banking sign-up.","msg bank","soc shop");
+p("ANSWER_PHONE_CALLS","SMS & Calls",3,"Answer incoming calls from the app.","Auto-answer to open a line for room listening.","","Dialers, call assistants.","msg","");
+p("PROCESS_OUTGOING_CALLS","SMS & Calls",3,"See and redirect numbers being dialled (deprecated).","Rewrite a dialled number to an attacker's, or log every call.","","Legacy dialers.","","msg");
+
+/* Contacts & Calendar */
+p("READ_CONTACTS","Contacts & Calendar",3,"Read the address book.","Harvests contacts for spam, phishing the victim's friends, and resale.","Check whether the contact list is uploaded in full at first launch.","Messaging and social apps that find friends.","msg soc","bank shop game notes cam");
+p("WRITE_CONTACTS","Contacts & Calendar",2,"Add or change contacts.","Plant fake entries like 'Bank Support' so scam calls look trusted.","","Contact managers, messengers.","msg","soc notes","calc flash weather game media");
+p("GET_ACCOUNTS","Contacts & Calendar",2,"List accounts (email, Google) on the device.","Identify the victim's email addresses for phishing and tracking.","","Single sign-in, sync.","soc msg shop bank","","calc flash weather game");
+p("READ_CALENDAR","Contacts & Calendar",2,"Read calendar events.","Reveals schedule, meetings and when the victim is away from home.","","Calendar and planner apps.","notes","soc msg","calc flash bank weather kbd game");
+p("WRITE_CALENDAR","Contacts & Calendar",2,"Create or change calendar events.","Inject phishing links or fake events that trigger notifications.","","Planner apps.","notes","","calc flash bank weather kbd game media");
+
+/* Location */
+p("ACCESS_FINE_LOCATION","Location",3,"Precise GPS location.","Live tracking, stalkerware, selling movement data.","Check whether location is sent to servers or third-party SDKs, and how often.","Navigation, ride and delivery apps, weather by position.","map","weather soc shop cam msg bank game");
+p("ACCESS_COARSE_LOCATION","Location",2,"Approximate location (a few hundred metres to a few km).","Region profiling, geofenced malware delivery, ad tracking.","","Weather, store finders, local content.","map weather shop soc","msg game media cam bank","calc flash notes kbd files");
+p("ACCESS_BACKGROUND_LOCATION","Location",4,"Get location while the app is closed.","Continuous silent tracking. A core stalkerware capability.","Confirm a feature visible to the user truly needs this. Play requires a declaration and review.","Fitness tracking, family safety, geofencing.","","map");
+p("ACCESS_MEDIA_LOCATION","Location",2,"Read GPS data stored inside photos.","Recovers where photos were taken, including home or work.","Check whether photo EXIF is stripped before upload.","Photo galleries and editors.","cam","soc msg","calc flash weather kbd bank");
+
+/* Camera & Mic */
+p("CAMERA","Camera & Mic",3,"Take photos and record video.","Silent photo or video capture, sextortion, spying on surroundings.","Look for camera use with no preview UI and uploads of captured frames.","Camera, video calls, scanning.","cam soc msg","flash map shop bank game notes");
+p("RECORD_AUDIO","Camera & Mic",3,"Record from the microphone.","Eavesdropping, call recording, voice capture for fraud or blackmail.","Check for recording while the app is in the background.","Voice calls, voice notes, dictation.","msg soc cam notes","media game kbd bank map");
+p("FLASHLIGHT","Camera & Mic",1,"Turn the camera flash on as a torch.","Practically none; blinking can be used as an optical side channel.","","Torch and camera apps.","flash cam");
+
+/* Storage & Media */
+p("READ_EXTERNAL_STORAGE","Storage & Media",2,"Read shared storage: photos, downloads, documents (before Android 13).","Scrapes documents, screenshots, backups and saved credentials.","","File managers, media and camera apps.","files cam media notes","soc msg shop bank game","calc flash weather kbd");
+p("WRITE_EXTERNAL_STORAGE","Storage & Media",2,"Write to shared storage (largely ignored from Android 11).","Drops payloads in shared folders; modifies or encrypts user files.","","File managers, downloads, camera.","files cam media notes","","calc flash weather kbd bank");
+p("MANAGE_EXTERNAL_STORAGE","Storage & Media",4,"All files access across shared storage.","Mass file theft, ransomware encryption, wiping data. Needs special Play approval.","Ask what feature needs it and whether scoped storage would do.","File managers, backup and antivirus tools.","files","");
+p("READ_MEDIA_IMAGES","Storage & Media",2,"Read photos on the device (Android 13+).","Steals photos, ID and OTP screenshots, and location data in EXIF.","","Galleries, editors, social posting.","cam soc msg files notes","media shop game bank","calc flash weather kbd");
+p("READ_MEDIA_VIDEO","Storage & Media",2,"Read videos on the device (Android 13+).","Steals private video; useful for blackmail.","","Galleries, players, social posting.","cam soc msg media files","","calc flash weather kbd bank notes");
+p("READ_MEDIA_AUDIO","Storage & Media",1,"Read audio files on the device (Android 13+).","Reads voice notes and recordings.","","Music players, voice note apps.","media files soc msg notes","","calc flash weather bank kbd");
+
+/* Sensors */
+p("BODY_SENSORS","Sensors",2,"Read body sensors like heart rate.","Health profiling and resale.","","Fitness and health apps.","","","calc flash bank kbd notes shop weather msg");
+p("ACTIVITY_RECOGNITION","Sensors",2,"Detect walking, running, driving.","Infers routine and when the victim is moving, to time actions or track.","","Fitness, step counters, driving modes.","map","","calc flash bank kbd notes");
+p("HIGH_SAMPLING_RATE_SENSORS","Sensors",2,"Read motion sensors above 200 Hz.","Research shows accelerometer and gyroscope side channels can infer keystrokes and speech.","","Games, VR, fitness.","game","","calc flash notes bank kbd weather shop soc msg");
+p("USE_BIOMETRIC","Sensors",1,"Use the system fingerprint or face prompt.","Mostly benign. Lookalike prompts in phishing apps copy its look.","Check the result is tied to a cryptographic key (CryptoObject), not only a yes/no callback.","Unlocking apps and approving payments.","bank notes files");
+
+/* Overlay & Control */
+p("BIND_ACCESSIBILITY_SERVICE","Overlay & Control",4,"Let the app read the screen and tap or type for the user.","The most abused permission in banking trojans: reads every screen, grants itself other permissions, performs transactions, blocks uninstall.","Not a runtime prompt: the user enables it in Settings. Check which events and packages the service listens to and whether it can retrieve window content.","Screen readers, password managers, automation, switch access.","","kbd");
+p("SYSTEM_ALERT_WINDOW","Overlay & Control",4,"Draw on top of other apps.","Overlay attacks: fake login forms over a bank app, clickjacking, ransomware lock screens.","Check what is drawn and when it is triggered. Look for a loop watching the foreground app.","Chat bubbles, picture-in-picture, screen filters.","","media map soc msg");
+p("BIND_NOTIFICATION_LISTENER_SERVICE","Overlay & Control",4,"Read all notifications from all apps.","Steals OTPs and chat text from notifications and dismisses security alerts.","Enabled by the user in Settings. Check where notification text is sent.","Smartwatch bridges, notification managers.","","msg");
+p("BIND_DEVICE_ADMIN","Overlay & Control",4,"Device administrator rights: lock, wipe, password rules.","Ransomware screen lock, uninstall protection, remote wipe, persistence.","","Corporate device management, anti-theft.","","");
+p("PACKAGE_USAGE_STATS","Overlay & Control",3,"See which apps are used and when.","Detects when a bank app opens so an overlay can appear; profiles behaviour.","Needs a manual toggle in Settings. Check how often it polls.","Digital wellbeing, parental controls.","","media game");
+p("WRITE_SETTINGS","Overlay & Control",2,"Change system settings like brightness and ringtones.","Silence alarms and notifications to hide activity.","","Brightness, ringtone and media apps.","flash media","","bank calc");
+p("BIND_VPN_SERVICE","Overlay & Control",4,"Create a VPN that carries the device's traffic.","Intercepts or redirects all traffic, hijacks DNS, enables man-in-the-middle with installed certificates.","Check where tunnelled traffic goes and whether it installs a CA certificate.","VPNs, ad blockers, firewalls.","","");
+
+/* Install & System */
+p("REQUEST_INSTALL_PACKAGES","Install & System",4,"Ask to install other APK files.","Dropper behaviour: installs the real malware after passing store review.","Check what it downloads and where from. Look for APKs in assets.","App stores, file managers, updaters outside Play.","files","");
+p("REQUEST_DELETE_PACKAGES","Install & System",2,"Ask to uninstall apps.","Prompts the user to remove security tools or rival apps.","","App managers.","files","","calc flash notes weather");
+p("QUERY_ALL_PACKAGES","Install & System",3,"See every app installed.","Fingerprinting and targeting: is a bank app or antivirus present?","Play restricts it. Check the declared use.","Launchers, antivirus, app managers.","files","shop game media");
+p("KILL_BACKGROUND_PROCESSES","Install & System",2,"Stop other apps' background processes.","Kills security tools to avoid detection.","","Task and cleaner apps.","files","","calc flash bank notes weather kbd");
+p("RECEIVE_BOOT_COMPLETED","Install & System",2,"Start when the device boots.","Persistence: restarts itself after every reboot.","Look at what runs at boot and whether it starts a service.","Messaging, alarms, sync.","msg weather map notes","","calc flash");
+p("FOREGROUND_SERVICE","Install & System",1,"Run long tasks with a visible notification.","Keeps spyware alive and capturing in the background.","","Music, navigation, downloads.","media map msg","","calc");
+p("WAKE_LOCK","Install & System",1,"Keep the CPU awake.","Battery drain; keeps miners and spyware running.","","Media, games, navigation.","media game map msg","","calc");
+p("VIBRATE","Install & System",1,"Control the vibrator.","No direct abuse.","","Feedback and alerts.","*");
+p("SCHEDULE_EXACT_ALARM","Install & System",1,"Schedule exact-time alarms.","Precise timers for scheduled malicious actions.","","Alarms, reminders.","notes weather msg");
+p("USE_FULL_SCREEN_INTENT","Install & System",2,"Show a full-screen window from the background.","Pop up phishing or ransom screens at will.","","Alarm and call apps.","msg","","calc flash bank notes weather");
+p("POST_NOTIFICATIONS","Install & System",1,"Show notifications (Android 13+).","Scam and ad spam notifications.","","Almost any app.","*");
+p("DISABLE_KEYGUARD","Install & System",3,"Dismiss a non-secure lock screen.","Wakes the device and shows UI over the lock screen.","","Alarm clocks.","","flash media");
+p("READ_LOGS","Install & System",3,"Read system logs (reserved for system or adb grant).","Historically leaked data from other apps.","An app asking for it is over-reaching. Check how the log is used.","Debugging tools.","","");
+p("MODIFY_AUDIO_SETTINGS","Install & System",1,"Change audio settings.","Mute alarms or calls to hide activity.","","Media and call apps.","media game msg");
+
+var BYN={};P.forEach(function(x){BYN[x.n]=x;});
+
+var COMBOS=[
+ {t:"OTP theft pipeline",s:4,r:[["READ_SMS","RECEIVE_SMS"],"INTERNET"],w:"Can read incoming SMS and send them out. This is how banking trojans grab one-time passwords."},
+ {t:"Overlay trojan toolkit",s:4,r:["BIND_ACCESSIBILITY_SERVICE","SYSTEM_ALERT_WINDOW"],w:"Draws fake screens over real apps and taps through them. Typical of banking malware."},
+ {t:"Hard to remove",s:4,r:["BIND_ACCESSIBILITY_SERVICE","BIND_DEVICE_ADMIN"],w:"Can block uninstall and keep itself alive. Seen in persistent malware."},
+ {t:"Notification OTP and chat theft",s:4,r:["BIND_NOTIFICATION_LISTENER_SERVICE","INTERNET"],w:"Reads every notification, including 2FA codes and message text, and can send them out."},
+ {t:"Targeted overlay timing",s:4,r:["PACKAGE_USAGE_STATS","SYSTEM_ALERT_WINDOW"],w:"Can tell when a target app opens and put a fake screen on top."},
+ {t:"Dropper",s:4,r:["REQUEST_INSTALL_PACKAGES","INTERNET",["RECEIVE_BOOT_COMPLETED","FOREGROUND_SERVICE"]],w:"Downloads and installs more apps and survives reboots. Fits a second-stage loader."},
+ {t:"Mass file exfiltration",s:4,r:["MANAGE_EXTERNAL_STORAGE","INTERNET"],w:"Can read nearly every file and upload it. Same access ransomware needs."},
+ {t:"Traffic interception",s:4,r:["BIND_VPN_SERVICE","INTERNET"],w:"All device traffic can be routed through the app's servers."},
+ {t:"Silent tracking",s:3,r:["ACCESS_BACKGROUND_LOCATION","INTERNET"],w:"Location can be collected while closed and sent out. Stalkerware pattern."},
+ {t:"Surveillance kit",s:3,r:["RECORD_AUDIO","CAMERA","INTERNET"],w:"Can capture audio and video and upload it."},
+ {t:"Identity harvesting",s:3,r:["READ_CONTACTS",["READ_SMS","READ_CALL_LOG"]],w:"Contacts together with messages or calls give a full picture of the victim's relationships."},
+ {t:"Premium SMS fraud and worm",s:3,r:["SEND_SMS","READ_CONTACTS"],w:"Can text the victim's contacts or premium numbers without asking."},
+ {t:"App targeting",s:3,r:["QUERY_ALL_PACKAGES","PACKAGE_USAGE_STATS"],w:"Knows which apps are installed and which are in use. Used to choose targets."},
+ {t:"Device fingerprinting",s:2,r:["READ_PHONE_STATE","GET_ACCOUNTS","ACCESS_WIFI_STATE"],w:"Collects stable identifiers that follow the user across apps."},
+ {t:"Persistent background",s:2,r:["RECEIVE_BOOT_COMPLETED","FOREGROUND_SERVICE","WAKE_LOCK"],w:"Starts at boot and stays running. Normal for media and messaging, odd elsewhere."}
+];
+
+var CTXT={e:"Normal for this kind of app.",u:"Not typical for this kind of app. Ask why it is needed.",s:"Strong red flag for this kind of app."};
+var CLAB={e:"Expected",u:"Unusual",s:"Suspicious"};
+var MULT={e:.6,u:1.3,s:1.8};
+var st={sel:{},app:"flash",q:"",cat:"All",sev:0,example:true};
+
+function $(i){return document.getElementById(i);}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function lvl(x){var a=st.app;if(!a)return null;
+  if(x.e.indexOf("*")>-1||x.e.indexOf(a)>-1)return "e";
+  if(x.x.indexOf(a)>-1)return "s";
+  if(x.u.indexOf(a)>-1)return "u";
+  return x.s>=3?"s":"u";}
+function eff(x){var l=lvl(x);return PTS[x.s]*(l?MULT[l]:1);}
+function has(sel,it){if(Array.isArray(it))return it.some(function(k){return sel[k];});return !!sel[it];}
+function level(t){return t<8?1:t<25?2:t<50?3:4;}
+
+/* controls */
+var appSel=$("app");
+appSel.innerHTML='<option value="">Not specified</option>'+Object.keys(APPS).map(function(k){return '<option value="'+k+'">'+APPS[k]+'</option>';}).join("");
+appSel.value=st.app;
+var catBox=$("cats");
+function drawCats(){catBox.innerHTML=["All"].concat(CATS).map(function(c){return '<button class="chip" aria-pressed="'+(st.cat===c)+'" data-c="'+esc(c)+'">'+esc(c)+'</button>';}).join("");}
+catBox.addEventListener("click",function(e){var b=e.target.closest("[data-c]");if(!b)return;st.cat=b.getAttribute("data-c");drawCats();drawGrid();});
+appSel.addEventListener("change",function(){st.app=appSel.value;st.example=false;drawGrid();drawPanel();});
+$("q").addEventListener("input",function(e){st.q=e.target.value.trim().toLowerCase();drawGrid();});
+$("sevf").addEventListener("change",function(e){st.sev=+e.target.value;drawGrid();});
+$("selAll").addEventListener("click",function(){visible().forEach(function(x){st.sel[x.n]=1;});st.example=false;drawGrid();drawPanel();});
+$("clear").addEventListener("click",function(){st.sel={};st.example=false;drawGrid();drawPanel();});
+$("pasteToggle").addEventListener("click",function(){var b=$("pasteBox");b.hidden=!b.hidden;if(!b.hidden)$("paste").focus();});
+$("pasteGo").addEventListener("click",function(){
+  var t=$("paste").value,re=/[A-Z][A-Z0-9_]{2,}/g,m,hit=0,miss={};
+  while((m=re.exec(t))){var n=m[0];
+    if(BYN[n]){if(!st.sel[n]){st.sel[n]=1;hit++;}}
+    else if(/android\.permission\.$/.test(t.slice(Math.max(0,m.index-19),m.index))){miss[n]=1;}}
+  var ms=Object.keys(miss);
+  $("pasteMsg").textContent=hit+" added"+(ms.length?"; not in this list: "+ms.join(", "):"");
+  st.example=false;drawGrid();drawPanel();});
+$("barGo").addEventListener("click",function(){$("panel").scrollIntoView({behavior:"smooth",block:"start"});});
+
+function visible(){return P.filter(function(x){
+  if(st.cat!=="All"&&x.c!==st.cat)return false;
+  if(st.sev&&x.s!==st.sev)return false;
+  if(st.q){var h=(x.n+" "+x.w+" "+x.a+" "+x.c).toLowerCase();if(h.indexOf(st.q)<0)return false;}
+  return true;}).sort(function(a,b){return b.s-a.s||a.n.localeCompare(b.n);});}
+
+function drawGrid(){
+  var v=visible();
+  $("count").textContent=v.length+" of "+P.length+" permissions shown. Click a card to select it.";
+  $("grid").innerHTML=v.map(function(x){var l=lvl(x);
+    return '<button class="card s'+x.s+(st.sel[x.n]?' on':'')+'" data-n="'+x.n+'" aria-pressed="'+(!!st.sel[x.n])+'">'+
+      '<span class="top"><span class="nm">'+x.n+'</span><span class="pill">'+SEV[x.s]+'</span></span>'+
+      '<span class="cat">'+esc(x.c)+(l?' &middot; <span class="ctx '+l+'">'+CLAB[l]+'</span>':'')+'</span>'+
+      '<p>'+esc(x.w)+'</p></button>';}).join("")||'<p class="none">Nothing matches. Clear the search or filters.</p>';}
+$("grid").addEventListener("click",function(e){var b=e.target.closest("[data-n]");if(!b)return;var n=b.getAttribute("data-n");
+  if(st.sel[n])delete st.sel[n];else st.sel[n]=1;st.example=false;
+  b.classList.toggle("on",!!st.sel[n]);b.setAttribute("aria-pressed",!!st.sel[n]);drawPanel();});
+
+function drawPanel(){
+  var names=Object.keys(st.sel),box=$("panel");
+  if(!names.length){
+    box.innerHTML='<h2>Analysis</h2><p class="none">Nothing selected yet. Pick permissions from the grid, paste a manifest, or load the example.</p><div class="mini"><button class="btn pri" id="ex">Load example: a flashlight app</button></div>';
+    $("barTxt").textContent="No permissions selected";
+    var ex=$("ex");if(ex)ex.addEventListener("click",loadEx);return;}
+  var items=names.map(function(n){return BYN[n];}).sort(function(a,b){return eff(b)-eff(a);});
+  var total=0;items.forEach(function(x){total+=eff(x);});
+  var cs=COMBOS.filter(function(c){return c.r.every(function(it){return has(st.sel,it);});});
+  cs.forEach(function(c){total+=c.s===4?15:c.s===3?8:4;});
+  var L=level(total),score=Math.min(100,Math.round(total*100/60));
+  var cnt=[0,0,0,0,0];items.forEach(function(x){cnt[x.s]++;});
+  var odd=st.app?items.filter(function(x){return lvl(x)==="s";}).length:0;
+  var h='<div class="verdict s'+L+'"><div class="vhead"><div><div class="score">'+(st.example?'EXAMPLE LOADED &middot; ':'')+items.length+' PERMISSIONS &middot; '+(st.app?esc(APPS[st.app]).toUpperCase():'APP TYPE NOT SET')+'</div><div class="lvl">'+SEV[L]+' risk</div></div><div class="score">SCORE '+score+'/100</div></div>'+
+    '<div class="meter" role="img" aria-label="Risk score '+score+' of 100"><i style="width:'+score+'%"></i></div>'+
+    '<div class="dist">'+[4,3,2,1].map(function(s){return '<span class="s'+s+'"><b>'+cnt[s]+'</b> '+SEV[s]+'</span>';}).join("")+'</div>'+
+    (st.app?'<div class="ex">'+(odd?odd+' of '+items.length+' look suspicious for a '+esc(APPS[st.app]).toLowerCase()+' app.':'Nothing here is a red flag for a '+esc(APPS[st.app]).toLowerCase()+' app.')+'</div>':'<div class="ex">Choose an app type above to see which permissions do not fit it.</div>')+'</div>';
+  h+='<div><h2 style="margin-bottom:8px">Most dangerous here</h2><ol class="rank">'+items.slice(0,5).map(function(x,i){return '<li class="s'+x.s+'"><span class="score">'+(i+1)+'</span><span class="nm">'+x.n+'</span><span class="pill">'+SEV[x.s]+'</span></li>';}).join("")+'</ol></div>';
+  h+='<div><h2 style="margin-bottom:8px">Risky combinations</h2>'+(cs.length?'<div style="display:grid;gap:8px">'+cs.map(function(c){return '<div class="combo s'+c.s+'"><b>'+esc(c.t)+' <span class="pill">'+SEV[c.s]+'</span></b><span>'+esc(c.w)+'</span></div>';}).join("")+'</div>':'<p class="none">No known dangerous combination in this selection.</p>')+'</div>';
+  h+='<div><h2 style="margin-bottom:8px">Each permission</h2><div style="display:grid;gap:8px">'+items.map(function(x){var l=lvl(x);
+    return '<details class="pd s'+x.s+'"'+(items.length<=3?' open':'')+'><summary><span class="nm">'+x.n+'</span><span class="pill">'+SEV[x.s]+'</span>'+(l?'<span class="ctx '+l+'">'+CLAB[l]+'</span>':'')+'</summary><div class="dl">'+
+    '<div><b>What it does</b><span>'+esc(x.w)+'</span></div>'+
+    '<div><b>How attackers abuse it</b><span>'+esc(x.a)+'</span></div>'+
+    '<div><b>Pentester view</b><span>'+esc(x.pen)+'</span></div>'+
+    '<div><b>Legitimate use</b><span>'+esc(x.l)+'</span></div>'+
+    (l?'<div class="ex"><b style="display:inline;margin:0">'+esc(APPS[st.app])+':</b> '+CTXT[l]+'</div>':'')+'</div></details>';}).join("")+'</div></div>';
+  box.innerHTML=h;
+  $("barTxt").textContent=items.length+" selected: "+SEV[L]+" risk";
+  $("bar").className="";}
+
+function loadEx(){st.app="flash";appSel.value="flash";st.sel={};
+  ["FLASHLIGHT","CAMERA","INTERNET","ACCESS_FINE_LOCATION","READ_SMS","READ_CONTACTS","SYSTEM_ALERT_WINDOW","RECEIVE_BOOT_COMPLETED","WAKE_LOCK"].forEach(function(n){st.sel[n]=1;});
+  st.example=true;drawGrid();drawPanel();}
+
+drawCats();loadEx();
+})();
+</script>
+
+</body>
+</html>
