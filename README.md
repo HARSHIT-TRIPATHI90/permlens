@@ -79,6 +79,3 @@ PermLens is for learning, app review and defence. Use it on apps and devices you
 
 Concept inspired by MalAPI.io by mr.d0x.
 
-## License
-
-Add a license file (MIT is a common choice) before publishing.
