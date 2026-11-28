@@ -257,7 +257,7 @@ var COMBOS=[
 var CTXT={e:"Normal for this kind of app.",u:"Not typical for this kind of app. Ask why it is needed.",s:"Strong red flag for this kind of app."};
 var CLAB={e:"Expected",u:"Unusual",s:"Suspicious"};
 var MULT={e:.6,u:1.3,s:1.8};
-var st={sel:{},app:"flash",q:"",cat:"All",sev:0,example:true};
+var st={sel:{},app:"",q:"",cat:"All",sev:0,example:false};
 
 function $(i){return document.getElementById(i);}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
@@ -345,7 +345,7 @@ function loadEx(){st.app="flash";appSel.value="flash";st.sel={};
   ["FLASHLIGHT","CAMERA","INTERNET","ACCESS_FINE_LOCATION","READ_SMS","READ_CONTACTS","SYSTEM_ALERT_WINDOW","RECEIVE_BOOT_COMPLETED","WAKE_LOCK"].forEach(function(n){st.sel[n]=1;});
   st.example=true;drawGrid();drawPanel();}
 
-drawCats();loadEx();
+drawCats();drawGrid();drawPanel();
 })();
 </script>
 
